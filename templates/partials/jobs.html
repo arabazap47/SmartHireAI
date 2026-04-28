@@ -1,0 +1,85 @@
+<div class="jobs-page">
+
+  <div class="page-header">
+    <h2>💼 Job Discovery</h2>
+    <p>Find the best jobs based on your skills</p>
+  </div>
+
+  <!-- 🔥 AI RECOMMENDED -->
+  {% if best_job %}
+  <div class="ai-best-job">
+    <h3>🤖 Recommended For You</h3>
+
+    <div class="best-job-card">
+      <h2>{{ best_job.title }}</h2>
+      <p>{{ best_job.company }} • {{ best_job.location }}</p>
+
+      <div class="match-bar">
+        <div style="width: {{ best_job.match }}%"></div>
+      </div>
+
+      <p><b>{{ best_job.match }}% Match</b></p>
+
+      <p>
+        You match {{ best_job.matched|length }} skills.  
+        Improve {{ best_job.missing[:2]|join(', ') }} to increase chances.
+      </p>
+
+      <button class="apply-btn">Apply Now</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 🔥 ALL JOBS -->
+  <div class="jobs-grid">
+    {% for job in jobs %}
+    <div class="job-card">
+
+      <div class="job-top">
+        <h3>{{ job.title }}</h3>
+        <span class="badge">{{ job.match }}%</span>
+      </div>
+
+      <p class="job-meta">
+        {{ job.company }} • {{ job.location }}
+      </p>
+
+      <p class="job-meta">
+        💰 {{ job.salary }} • 🎯 {{ job.level }}
+      </p>
+
+      <!-- MATCH BAR -->
+      <div class="match-bar">
+        <div style="width: {{ job.match }}%"></div>
+      </div>
+
+      <!-- MATCHED -->
+      <div class="job-section">
+        <h4>✔ Match</h4>
+        <div class="tags">
+          {% for s in job.matched %}
+          <span class="tag-success">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- MISSING -->
+      <div class="job-section">
+        <h4>❌ Missing</h4>
+        <div class="tags">
+          {% for s in job.missing %}
+          <span class="tag-danger">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="job-actions">
+        <button class="apply-btn">Apply</button>
+        <button class="improve-btn">Improve</button>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+</div>

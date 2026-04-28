@@ -1,0 +1,138 @@
+<div class="dashboard-page">
+  <div class="header-area">
+    <h1>Welcome Back, {{ session['user'] }}</h1>
+    <p>Generated on Monday, April 27, 2026</p>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="primary-content">
+      <div class="stats-grid">
+        <div class="stat-card reveal">
+          <div class="stat-icon"><i data-lucide="upload-cloud"></i></div>
+          <h4>Total Uploads</h4>
+          <p>{{ total_uploads }}</p>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-icon"><i data-lucide="bar-chart"></i></div>
+          <h4>Avg Score</h4>
+          <p>{{ avg_score }}%</p>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-icon"><i data-lucide="award"></i></div>
+          <h4>Best Score</h4>
+          <p>{{ best_score }}%</p>
+        </div>
+      </div>
+
+      <div class="history-section">
+        <h2>Analysis History</h2>
+
+        {% if history %} {% for item in history %}
+        <div class="history-item">
+          <span>{{ item[0] }}</span>
+          <span>Target: {{ item[1] }}</span>
+          <span>{{ item[2] }}%</span>
+
+          <span
+            class="status {% if item[3] == 'Strong' %}high {% elif item[3] == 'Average' %}medium {% else %}low {% endif %}"
+          >
+            {{ item[3] }}
+          </span>
+        </div>
+        {% endfor %} {% else %}
+        <p style="color: #9ca3af">No uploads yet.</p>
+        {% endif %}
+      </div>
+
+      <div
+        class="glass-card extra-content"
+        style="
+          padding: 20px;
+          border-radius: 16px;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+        "
+      >
+        <h3>Skill Gap Insights</h3>
+        <p style="color: #9ca3af; margin-top: 10px">
+          Based on your last upload, consider strengthening your knowledge of:
+          <strong>AWS Lambda, Kubernetes</strong>.
+        </p>
+      </div>
+    </div>
+    <div class="secondary-actions">
+      <div class="upload-card">
+        <h3>Analyze New Resume</h3>
+
+        <form action="/analyze" method="POST" enctype="multipart/form-data">
+          <div
+            class="upload-area"
+            onclick="document.getElementById('real-file').click()"
+          >
+            <i data-lucide="file-up" size="40"></i>
+            <p>Click or drag file</p>
+            <p style="font-size: 0.8rem; color: #9ca3af">PDF, DOCX (Max 5MB)</p>
+          </div>
+          <input type="file" name="resume" id="real-file" required />
+          <p id="file-name" style="color:#9ca3af; font-size:13px; margin-top:8px;">
+  No file selected
+</p>
+
+          <select name="role" required>
+            <option value="">Select Target Role</option>
+
+            <option value="web developer">Web Developer</option>
+            <option value="frontend developer">Frontend Developer</option>
+            <option value="backend developer">Backend Developer</option>
+            <option value="full stack developer">Full Stack Developer</option>
+
+            <option value="software engineer">Software Engineer</option>
+            <option value="python developer">Python Developer</option>
+            <option value="java developer">Java Developer</option>
+
+            <option value="data analyst">Data Analyst</option>
+            <option value="data scientist">Data Scientist</option>
+            <option value="machine learning engineer">
+              Machine Learning Engineer
+            </option>
+
+            <option value="devops engineer">DevOps Engineer</option>
+            <option value="cloud engineer">Cloud Engineer</option>
+
+            <option value="mobile app developer">Mobile App Developer</option>
+            <option value="ui/ux designer">UI/UX Designer</option>
+
+            <option value="cybersecurity analyst">Cybersecurity Analyst</option>
+          </select>
+
+          <button class="analyze-btn">Optimize Resume</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  lucide.createIcons();
+
+  // drag UI
+  const uploadArea = document.querySelector(".upload-area");
+  if (uploadArea) {
+    uploadArea.addEventListener("dragover", () =>
+      uploadArea.classList.add("drag"),
+    );
+    uploadArea.addEventListener("dragleave", () =>
+      uploadArea.classList.remove("drag"),
+    );
+  }
+
+  // 🔥 PAGE LOADER
+  function loadPage(page) {
+    fetch(`/partial/${page}`)
+      .then((res) => res.text())
+      .then((data) => {
+        document.getElementById("content-area").innerHTML = data;
+        lucide.createIcons();
+      });
+  }
+</script>

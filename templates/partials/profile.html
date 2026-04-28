@@ -1,0 +1,71 @@
+<div class="profile-page">
+
+  <div class="page-header">
+    <h2>👤 Profile</h2>
+    <p>Manage your account and track your progress</p>
+  </div>
+
+  <div class="profile-grid">
+
+    <!-- LEFT -->
+    <div class="profile-left">
+
+      <div class="profile-card">
+        <div class="avatar">
+          {{ name[0] }}
+        </div>
+
+        <h3>{{ name }}</h3>
+        <p>{{ email }}</p>
+
+        <a href="/logout" class="logout-btn">Logout</a>
+      </div>
+
+      <div class="profile-card">
+        <h3>📊 Your Stats</h3>
+
+        <div class="stats">
+          <div>
+            <h4>{{ total }}</h4>
+            <p>Uploads</p>
+          </div>
+          <div>
+            <h4>{{ avg }}%</h4>
+            <p>Avg Score</p>
+          </div>
+          <div>
+            <h4>{{ best }}%</h4>
+            <p>Best Score</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="profile-right">
+
+      <div class="profile-card">
+  <h3>⚙️ Account Settings</h3>
+
+  <form id="updateProfileForm">
+    <input type="text" name="name" value="{{ name or session['name'] or 'User' }}" required>
+    <button>Update Name</button>
+  </form>
+</div>
+
+<div class="profile-card">
+  <h3>🔒 Change Password</h3>
+
+  <form id="changePasswordForm">
+    <input type="password" name="old" placeholder="Old Password" required>
+    <input type="password" name="new" placeholder="New Password" required>
+    <button>Change Password</button>
+  </form>
+</div>
+
+    </div>
+
+  </div>
+
+</div>

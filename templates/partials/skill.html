@@ -1,0 +1,86 @@
+<div class="skill-page">
+
+  <div class="center-text">
+    <h2>Career <span style="color: var(--primary-glow)">Intelligence</span></h2>
+    <p style="color: var(--text-dim)">Get a data-driven breakdown of your professional readiness.</p>
+  </div>
+
+  <div class="skill-form-wrapper">
+    <form id="skillForm" class="skill-form-clean">
+      <select name="role" required>
+        <option value="">Search Target Role...</option>
+        <option value="web developer">Web Developer</option>
+        <option value="data analyst">Data Analyst</option>
+        <option value="software engineer">Software Engineer</option>
+      </select>
+      <button class="analyze-btn premium">Analyze Profile</button>
+    </form>
+  </div>
+
+  {% if role %}
+
+  <div class="score-hero-container">
+    <div class="radial-score" style="--p: {{ coverage }}" data-score="{{ coverage }}%"></div>
+    <div class="hero-text">
+      <h2 style="margin-bottom: 8px;">Role Match: {{ role }}</h2>
+      <p style="color: var(--text-dim); max-width: 500px;">
+        You have successfully unlocked <b>{{ matched|length }}</b> critical competencies. 
+        Focus on the identified gaps to reach top-tier eligibility.
+      </p>
+    </div>
+  </div>
+
+  <div class="skill-main-grid">
+    
+    <div class="skill-left">
+      <div class="card-block">
+        <h3><i data-lucide="check-circle" style="color: #4ade80"></i> Unlocked Strengths</h3>
+        <div class="tags">
+          {% for skill in matched %}
+            <span class="tag-pill tag-success">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card-block">
+        <h3><i data-lucide="alert-circle" style="color: #f87171"></i> Critical Gaps</h3>
+        <div class="tags">
+          {% for skill in missing %}
+            <span class="tag-pill tag-danger">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="skill-right">
+      <div class="card-block">
+        <h3><i data-lucide="map"></i> Strategic Roadmap</h3>
+        {% for skill in missing[:3] %}
+        <div class="roadmap-item">
+          <div class="step-number">{{ loop.index }}</div>
+          <div class="roadmap-text">
+            <b style="color: white">{{ skill }}</b>
+            <p style="font-size: 0.85rem; color: var(--text-dim)">Master fundamentals and complete one capstone project.</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card-block" style="background: linear-gradient(to bottom right, rgba(99, 102, 241, 0.1), transparent);">
+        <h3><i data-lucide="trending-up"></i> Potential Reach</h3>
+        <p style="font-size: 1.1rem; margin-bottom: 15px;">By closing these gaps, your match rating will surge to:</p>
+        <div style="font-size: 2.5rem; font-weight: 900; color: #fff;">
+          {{ coverage + 25 if coverage < 75 else 95 }}%
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  {% endif %}
+</div>
+
+<script>
+  // Initialize icons
+  lucide.createIcons();
+</script>

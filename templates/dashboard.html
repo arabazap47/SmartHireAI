@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartHire AI/userDash</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='userdashboard.css') }}"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+      /* (Paste the new <style> block provided above right here) */
+    </style>
+  </head>
+
+  <body class="dashboard-body">
+    <nav class="top-nav">
+      <div class="logo-area">
+        <i data-lucide="menu" class="menu-toggle" onclick="toggleSidebar()"></i>
+        <i data-lucide="bar-chart-3"></i>
+        SmartHire <span>AI</span>
+      </div>
+
+      <div class="profile-actions">
+        <div class="profile-pill">
+          <i data-lucide="bell" color="#9ca3af" size="20"></i>
+        </div>
+        <div class="profile-pill">
+          <i data-lucide="user" color="#3b82f6" size="20"></i>
+          <span>{{ session.get('name', 'User') }}</span>
+        </div>
+      </div>
+
+    </nav>
+
+    <div class="page-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-links">
+          <ul>
+            <li><a href="#" onclick="loadPage('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</a></li>
+            <li><a href="#" onclick="loadPage('analysis')"><i data-lucide="file-check"></i> Analysis</a></li>
+            <li><a href="#" onclick="loadPage('skill')"><i data-lucide="target"></i> Skill Matcher</a></li>
+            <li><a href="#" onclick="loadPage('jobs')"><i data-lucide="briefcase"></i> Job Discovery</a></li>
+            <li><a href="#" onclick="loadPage('profile')"><i data-lucide="user-circle"></i> Profile</a></li>
+          </ul>
+        </div>
+
+        <a href="/logout" class="logout-pill">
+          <i data-lucide="log-out"></i> Logout
+        </a>
+      </aside>
+
+      <main class="main-content reveal">
+        
+        <div id="content-area">
+        
+        </div>
+      </main>
+    </div>
+
+    <div id="toast-container"></div>
+    <script>
+lucide.createIcons();
+
+// drag UI
+
+const uploadArea = document.querySelector(".upload-area");
+if(uploadArea){
+  uploadArea.addEventListener("dragover", () => uploadArea.classList.add("drag"));
+  uploadArea.addEventListener("dragleave", () => uploadArea.classList.remove("drag"));
+}
+function toggleSidebar(){
+  document.querySelector(".sidebar").classList.toggle("active");
+}
+
+// 🔥 PAGE LOADER
+function loadPage(page){
+  document.querySelectorAll(".sidebar-links li").forEach(li => {
+    li.classList.remove("active");
+  });
+
+  const active = document.querySelector(`[onclick="loadPage('${page}')"]`);
+  if(active) active.parentElement.classList.add("active");
+
+  fetch(`/partial/${page}?t=${Date.now()}`)
+    .then(res => res.text())
+    .then(data => {
+      document.getElementById("content-area").innerHTML = data;
+      lucide.createIcons();
+
+      // 🔥 FIX: attach file input listener AFTER load
+      const fileInput = document.getElementById("real-file");
+      const fileNameText = document.getElementById("file-name");
+
+      if(fileInput && fileNameText){
+        fileInput.addEventListener("change", function(){
+          if(this.files.length > 0){
+            fileNameText.innerText = "Selected: " + this.files[0].name;
+          } else {
+            fileNameText.innerText = "No file selected";
+          }
+        });
+      }
+
+    });
+}
+window.onload = () => {
+    loadPage('dashboard');
+};
+
+document.addEventListener("submit", function(e){
+
+  if(e.target.id === "analyzeForm"){
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+
+    showToast("Analyzing resume...");
+
+    fetch("/analyze", {
+      method: "POST",
+      body: formData
+    })
+    .then(res => res.text())
+    .then(html => {
+      document.getElementById("content-area").innerHTML = html;
+      lucide.createIcons();
+
+      // 🔥 Refresh dashboard automatically
+      setTimeout(() => {
+        loadPage('dashboard');
+      }, 1500);
+    });
+  }
+
+});
+document.addEventListener("submit", function(e){
+
+  // UPDATE NAME
+  if(e.target.id === "updateProfileForm"){
+  e.preventDefault();
+
+  const formData = new FormData(e.target);
+
+  fetch("/update-profile", {
+    method: "POST",
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.status === "success"){
+  showToast("Name updated successfully");
+
+  // 🔥 UPDATE NAVBAR INSTANTLY
+  const newName = formData.get("name");
+  document.querySelector(".profile-pill span").innerText = newName;
+
+  loadPage('profile');
+} else {
+      showToast(data.msg, "error");
+    }
+  });
+}
+
+  // CHANGE PASSWORD
+  if(e.target.id === "changePasswordForm"){
+  e.preventDefault();
+
+  const formData = new FormData(e.target);
+
+  fetch("/change-password", {
+    method: "POST",
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.status === "success"){
+      showToast("Password updated successfully");
+    } else {
+      showToast(data.msg, "error");
+    }
+  });
+}
+
+});
+function showToast(message, type="success"){
+  const container = document.getElementById("toast-container");
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerText = message;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 3000);
+}
+</script>
+  </body>
+</html>

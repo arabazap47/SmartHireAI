@@ -1,0 +1,84 @@
+<div class="analysis-page">
+
+    <!-- Header -->
+    <div class="page-header">
+        <h2>Resume Analysis</h2>
+        <p>Upload your resume and analyze ATS score</p>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="analysis-grid">
+
+        <!-- LEFT -->
+        <div class="analysis-left">
+
+            <div class="upload-card glass-card">
+                <h3>Upload Resume</h3>
+
+                <form id="analyzeForm" enctype="multipart/form-data">
+
+                    <div class="upload-area" onclick="document.getElementById('analysis-file').click()">
+                        <i data-lucide="upload-cloud" size="40"></i>
+                        <p>Click or drag file</p>
+                        <span>PDF, DOCX (Max 5MB)</span>
+                    </div>
+
+                    <input type="file" id="analysis-file" name="resume" required>
+
+                    <select name="role" required>
+                        <option value="">Select Role</option>
+                        <option value="web developer">Web Developer</option>
+                        <option value="data analyst">Data Analyst</option>
+                        <option value="software engineer">Software Engineer</option>
+                    </select>
+
+                    <button class="analyze-btn">Analyze Resume</button>
+
+                </form>
+            </div>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div class="analysis-right">
+
+            <div class="history-section glass-card">
+                <h3>Previous Analysis</h3>
+
+                {% if history %}
+                    {% for item in history %}
+                    <div class="history-item">
+                        <div>
+                            <b>{{ item[1] }}</b>
+                            <p class="role">Target: {{ item[2] }}</p>
+                        </div>
+
+                        <div class="score">
+                            {{ item[3] }}%
+                        </div>
+
+                        <div>
+                            <span class="status 
+                                {% if item[4] == 'Strong' %}high
+                                {% elif item[4] == 'Average' %}medium
+                                {% else %}low{% endif %}">
+                                {{ item[4] }}
+                            </span>
+                        </div>
+
+                        <a href="/result/{{ item[0] }}" class="view-btn">
+                            View
+                        </a>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:#9ca3af;">No analysis yet</p>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

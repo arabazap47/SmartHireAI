@@ -1,0 +1,14 @@
+:root {
+    --bg-color: #030712;
+    --text-main: #ffffff;
+    --text-dim: #9ca3af;
+    --accent-blue: #3b82f6;
+    --accent-purple: #9333ea;
+    --glass-bg: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+section {
+    max-width: 1200px;
+    margin: auto;
+}

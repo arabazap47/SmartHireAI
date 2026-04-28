@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartHire AI | Audit Report</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='resultspage.css') }}"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="result-body">
+    <div class="container">
+      <header class="report-header">
+        <div class="header-main">
+          <div class="logo-area">
+            <i data-lucide="bar-chart-3" class="logo-icon"></i>
+            <h1>Resume Audit Report</h1>
+          </div>
+          <p class="role-text">Role: <span>{{ role }}</span></p>
+        </div>
+        <div class="header-actions">
+          <button onclick="window.print()" class="btn-outline">
+            <i data-lucide="download"></i> Download PDF
+          </button>
+          <a href="/dashboard" class="btn-secondary">Back</a>
+        </div>
+      </header>
+
+      <div class="dashboard-grid enhanced">
+        <aside class="resume-preview">
+          <div class="glass-card resume-card">
+            <div class="card-header">
+              <h3>Resume Preview</h3>
+              <span class="badge"></span>
+            </div>
+            <div class="resume-container">
+              <iframe
+                src="/uploads/{{ filename }}"
+                class="resume-frame"
+              ></iframe>
+              <p class="file-name">{{ filename }}</p>
+            </div>
+          </div>
+        </aside>
+
+        <main class="main-content">
+          <div class="glass-card score-main">
+            <h3>Score Card</h3>
+            <div class="radial-progress" style="--percent: {{ score }};">
+              <svg>
+                <circle cx="70" cy="70" r="70"></circle>
+                <circle cx="70" cy="70" r="70"></circle>
+              </svg>
+              <div class="number">
+                <h3>{{ score }}<span>%</span></h3>
+                <p>Match score</p>
+              </div>
+            </div>
+            <div class="status-badge-container">
+              <p
+                class="status-badge {{ 'high' if score >= 75 else 'med' if score >= 50 else 'low' }}"
+              >
+                {{ 'Ready to Apply 🚀' if score >= 75 else 'Needs Improvement
+                ⚡' if score >= 50 else 'High Risk 🚨' }}
+              </p>
+            </div>
+          </div>
+          <div class="glass-card score-interpretation">
+            <h3>Score Interpretation</h3>
+
+            {% if score >= 75 %}
+            <p>🔥 Strong profile. You are ready to apply for this role.</p>
+            {% elif score >= 50 %}
+            <p>
+              ⚡ Decent profile. Improve missing skills to increase chances.
+            </p>
+            {% else %}
+            <p>🚨 Weak match. Focus on building required skills first.</p>
+            {% endif %}
+          </div>
+
+          <div class="glass-card insights-wrapper">
+            <div class="insight-header">
+              <h3>Insights Grid</h3>
+              <div class="stats-row">
+                <div class="stat">
+                  <span class="val success">{{ matched|length }}</span> Matched
+                  Skills
+                </div>
+                <div class="stat">
+                  <span class="val dim"
+                    >{{ matched|length + missing|length }}</span
+                  >
+                  Total Skills
+                </div>
+                <div class="stat">
+                  <span class="val danger">{{ missing|length }}</span> Missing
+                </div>
+                {% set total = matched|length + missing|length %}
+                <div class="stat">
+                  <span class="val success">
+                    {{ ((matched|length / total * 100) | round(0)) if total > 0
+                    else 0 }}%
+                  </span>
+                  Skill Coverage
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="skills-section">
+              <h4>Skills Section</h4>
+              <div class="skill-group">
+                <h5>Matched Skills</h5>
+                <div class="tags">
+                  {% for skill in matched %}
+                  <span class="tag-success"
+                    ><i data-lucide="check"></i> {{ skill }}</span
+                  >
+                  {% endfor %}
+                </div>
+              </div>
+              <div class="skill-group">
+                <h5>Missing Skills</h5>
+                <div class="tags">
+                  {% for skill in missing %}
+                  <span class="tag-danger"
+                    ><i data-lucide="alert-triangle"></i> {{ skill }}</span
+                  >
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h3>AI Suggestions</h3>
+            <ul id="ai-suggestion-container" class="suggestion-list">
+              <li>Optimize tips for faster processing and ATS parsing.</li>
+              <li>
+                Enhance measurable achievements in your experience section.
+              </li>
+              <li>
+                Update keywords to match the Lead Data Scientist requirements.
+              </li>
+              <li>Ensure consistent formatting across all resume sections.</li>
+            </ul>
+          </div>
+        </main>
+
+        <aside class="sidebar-right">
+          {% set total = matched|length + missing|length %} {% set skill_match =
+          ((matched|length / total * 100) | round(0)) if total > 0 else 0 %}
+
+          <div class="glass-card metrics-card">
+            <h3>ATS Metrics</h3>
+
+            <div class="stat-item">
+              <span>Skill Match ({{ skill_match }}%)</span>
+              <div class="bar-bg">
+                <div
+                  class="bar-fill blue"
+                  style="width: {{ skill_match }}%"
+                ></div>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <span>Keyword Optimization ({{ score }}%)</span>
+              <div class="bar-bg">
+                <div class="bar-fill blue" style="width: {{ score }}%"></div>
+              </div>
+            </div>
+
+            <div class="stat-item">
+              <span>Resume Structure (80%)</span>
+              <div class="bar-bg">
+                <div class="bar-fill blue" style="width: 80%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card next-steps">
+            <h3>Next Steps</h3>
+            <ul class="suggestion-list small">
+              <li>Recommended actions to improve score.</li>
+              <li>Apply to roles matching your profile.</li>
+              <li>Final check of bullet point impact.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div class="fixed-actions-bar">
+      <a href="/dashboard" class="btn-secondary-outline">Re-upload Resume</a>
+      <button id="optimize-btn" onclick="callAIAPI()" class="btn-primary">
+        <i data-lucide="sparkles"></i> Optimize with AI
+      </button>
+    </div>
+
+    <script>
+      lucide.createIcons();
+      async function callAIAPI() {
+        const btn = document.getElementById("optimize-btn");
+        const container = document.getElementById("ai-suggestion-container");
+
+        btn.innerHTML =
+          '<i data-lucide="refresh-cw" class="spin"></i> Processing...';
+        lucide.createIcons();
+
+        try {
+          const response = await fetch("/api/optimize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filename: "{{ filename }}",
+              currentScore: {{ score }},
+            }),
+          });
+
+          // 🔥 CHECK RESPONSE FIRST
+          if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+          }
+
+          const data = await response.json();
+
+          if (data.suggestions) {
+            container.innerHTML = data.suggestions
+              .map((s) => `<li>${s}</li>`)
+              .join("");
+          }
+        } catch (error) {
+          console.error("AI Error:", error);
+          alert("Backend error. Check terminal.");
+        } finally {
+          btn.innerHTML = '<i data-lucide="sparkles"></i> Optimize with AI';
+          lucide.createIcons();
+        }
+      }
+    </script>
+  </body>
+</html>
