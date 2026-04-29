@@ -6,6 +6,7 @@ from scorer import calculate_ats_score
 import os
 import sqlite3
 import uuid
+import re
 
 app = Flask(__name__)
 app.secret_key = "secret123"
@@ -174,7 +175,7 @@ def view_result(id):
     cur = conn.cursor()
 
     cur.execute("""
-    SELECT original_name, role, score, status
+    SELECT filename, original_name, role, score, status
     FROM resumes
     WHERE id=? AND user_email=?
     """, (id, session['user']))
@@ -186,10 +187,12 @@ def view_result(id):
         return "Not Found"
 
     return render_template("result.html",
-                           filename=data[0],
-                           role=data[1],
-                           score=data[2],
-                           status=data[3])
+    filepath=data[0],   # UUID filename
+    filename=data[1],   # original name
+    role=data[2],
+    score=data[3],
+    status=data[4]
+)
 
 
 
@@ -539,27 +542,45 @@ def analyze():
     file = request.files['resume']
     role = request.form['role'].strip().lower()
 
-
+    # 🔥 Generate unique filename
     filename = str(uuid.uuid4()) + "_" + file.filename
     filepath = os.path.join(UPLOAD_FOLDER, filename)
     file.save(filepath)
 
-
     # 🔥 Extract text
     text = extract_text(filepath)
-    print("TEXT LENGTH:", len(text))
-    print("TEXT SAMPLE:", text[:200])
 
     if not text.strip():
         return "Unable to read file. Please upload a valid PDF or DOCX."
+
     role_skills = roles.get(role, [])
 
-    # 🔥 Analyze
-    score, matched = calculate_ats_score(text, role_skills)
-    missing = [s for s in role_skills if s not in matched]
-    
+    # 🔥 UPDATED: get more metrics
+    score, matched, structure_score = calculate_ats_score(text, role_skills)
+
+    # 🔥 Missing skills
+    missing = []
+    for skill in role_skills:
+        if not re.search(r'\b' + re.escape(skill) + r'\b', text):
+            missing.append(skill)
+
+    # 🔥 Skill match %
+    total = len(role_skills)
+    skill_match = int((len(matched) / total) * 100) if total else 0
+
+    # 🔥 Keyword score (simple version)
+
+# recalc density separately OR modify function to return it
+    words = re.findall(r'\b\w+\b', text)
+
+    keyword_count = sum(len(re.findall(r'\b' + re.escape(skill) + r'\b', text)) for skill in role_skills)
+    density = keyword_count / len(words) if words else 0
+    keyword_score = int(min(density * 20, 1) * 100)
+
+    # 🔥 Status
     status = "Strong" if score >= 75 else "Average" if score >= 50 else "Weak"
 
+    # 🔥 Save to DB
     conn = sqlite3.connect("database.db")
     cur = conn.cursor()
 
@@ -567,24 +588,31 @@ def analyze():
     INSERT INTO resumes(user_email, filename, original_name, role, score, status)
     VALUES (?, ?, ?, ?, ?, ?)
     """, (
-    session['user'],
-    filename,          # UUID filename (used for storage)
-    file.filename,     # original clean name (used for UI)
-    role,
-    score,
-    status
+        session['user'],
+        filename,          # ✅ UUID filename (important for preview)
+        file.filename,     # ✅ original name (UI only)
+        role,
+        score,
+        status
     ))
 
     conn.commit()
     conn.close()
 
+    # 🔥 IMPORTANT: pass BOTH filenames + metrics
     return render_template("result.html",
-                           score=score,
-                           matched=matched,
-                           missing=missing,
-                           role=role,
-                           filename=file.filename,
-                            filepath=filename)
+        score=score,
+        matched=matched,
+        missing=missing,
+        role=role,
+
+        filename=file.filename,   # display name
+        filepath=filename,        # actual file for iframe
+
+        skill_match=skill_match,
+        keyword_score=keyword_score,
+        structure_score=structure_score
+    )
     
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
@@ -593,157 +621,139 @@ def uploaded_file(filename):
 @app.route('/api/optimize', methods=['POST'])
 def optimize_api():
     try:
-        print("API HIT")
-
         data = request.get_json()
+
         filename = data.get("filename")
-        role = data.get("role", "web developer")   # default role
+        role = data.get("role")
+
+        if not filename:
+            return {"suggestions": ["Filename missing"]}
+
+        # 🔥 DEFAULT ROLE FIX
+        if not role or role.strip() == "":
+            role = "web developer"
+
+        role = role.strip().lower()
 
         filepath = os.path.join(UPLOAD_FOLDER, filename)
+
+        print("FILEPATH:", filepath)
+        print("ROLE:", role)
 
         if not os.path.exists(filepath):
             return {"suggestions": ["File not found"]}
 
-        text = extract_text(filepath)
+        text = extract_text(filepath).lower()
 
         if not text:
             return {"suggestions": ["Could not read resume"]}
 
-        # 🔥 GET ROLE SKILLS
         role_skills = roles.get(role, [])
-        score, _ = calculate_ats_score(text, role_skills)
 
-        # 🔥 CALCULATE MATCHED / MISSING
-        import re
-
+        # 🔥 SAFE MATCHING
         matched = []
         for skill in role_skills:
-            if re.search(r'\b' + re.escape(skill) + r'\b', text) or skill in text:
+            if re.search(r'\b' + re.escape(skill) + r'\b', text):
                 matched.append(skill)
+
         missing = [s for s in role_skills if s not in matched]
 
-        # 🔥 GENERATE SMART SUGGESTIONS
         suggestions = []
 
+        # 🔥 1. ROLE-SPECIFIC SKILL GAP
         if missing:
-            suggestions.append(
-                f"Add missing skills like {', '.join(missing[:3])} to match job requirements."
-            )
+            suggestions.append({
+                "msg": f"For a {role}, you're missing key skills like {', '.join(missing[:3])}. Add them with real project usage.",
+                "priority": 10
+            })
 
-        if matched:
-            suggestions.append(
-                f"Highlight your experience with {', '.join(matched[:3])} using real project examples."
-            )
+        # 🔥 2. COVERAGE
+        coverage = len(matched) / len(role_skills) if role_skills else 0
+        if coverage < 0.5:
+            suggestions.append({
+                "msg": f"Your profile is weak for a {role}. Improve missing skills to increase job match.",
+                "priority": 9
+            })
 
+        # 🔥 3. EXPERIENCE
         if "experience" not in text:
-            suggestions.append("Add a dedicated Experience section to improve ATS score.")
+            suggestions.append({
+                "msg": "Add an Experience section. It is critical for ATS ranking.",
+                "priority": 10
+            })
+        elif not any(word in text for word in ["developed", "built", "implemented", "designed"]):
+            suggestions.append({
+                "msg": "Use strong action verbs like Developed, Built, Implemented in experience.",
+                "priority": 8
+            })
 
-        if "projects" not in text:
-            suggestions.append("Include a Projects section showcasing your work.")
-        
-        if score < 60:
-            suggestions.append(f"Your ATS score is low ({score}%). Improve missing skills to increase chances.")
+        # 🔥 4. PROJECTS
+        project_count = text.count("project")
 
-        if "projects" not in text:
-            suggestions.append("Projects section missing. Adding projects can boost your profile.")
+        if project_count == 0:
+            suggestions.append({
+                "msg": f"No projects found. For a {role}, projects are essential.",
+                "priority": 10
+            })
+        elif project_count < 2:
+            suggestions.append({
+                "msg": "Add at least 2–3 strong projects.",
+                "priority": 8
+            })
 
-        if not any(char.isdigit() for char in text):
-            suggestions.append("Add measurable achievements (e.g., improved performance by 30%).")
+        # 🔥 5. ROLE-SPECIFIC LOGIC (FIXED)
+        if role == "data analyst":
+            if not any(k in text for k in ["sql", "excel", "pandas"]):
+                suggestions.append({
+                    "msg": "Add real data analysis projects using SQL, Excel, Pandas.",
+                    "priority": 9
+                })
 
-        if "developed" not in text and "built" not in text:
-            suggestions.append("Use strong action verbs like Developed, Built, Implemented.")
-            
-        # Existing ones...
+        elif role == "web developer":
+            if not any(k in text for k in ["website", "frontend", "backend"]):
+                suggestions.append({
+                    "msg": "Showcase deployed websites or full-stack apps.",
+                    "priority": 9
+                })
 
-# 🔥 EXPERIENCE DEPTH
-        if text.count("project") < 2:       
-            suggestions.append("Add more project experiences to showcase practical skills.")
+        elif role == "software engineer":
+            if not any(k in text for k in ["dsa", "algorithm"]):
+                suggestions.append({
+                    "msg": "Mention Data Structures & Algorithms practice.",
+                    "priority": 9
+                })
 
-# 🔥 EDUCATION CHECK
-        if "education" not in text:     
-            suggestions.append("Include an Education section with degree and institution details.")
+        # 🔥 6. NUMBERS IMPACT
+        if sum(c.isdigit() for c in text) < 5:
+            suggestions.append({
+                "msg": "Add measurable achievements (e.g., improved performance by 30%).",
+                "priority": 8
+            })
 
-# 🔥 CONTACT INFO
-        if "@" not in text:     
-            suggestions.append("Add a professional email address for better recruiter reach.")
-
-# 🔥 LENGTH CHECK
+        # 🔥 7. LENGTH
         word_count = len(text.split())
+
         if word_count < 300:
-            suggestions.append("Resume is too short. Add more details about your work and projects.")
+            suggestions.append({
+                "msg": "Resume is too short. Add more detailed content.",
+                "priority": 7
+            })
         elif word_count > 1200:
-            suggestions.append("Resume is too long. Try to keep it concise and focused.")
+            suggestions.append({
+                "msg": "Resume is too long. Keep it concise.",
+                "priority": 6
+            })
 
-# 🔥 SKILLS SECTION POSITION
-        if "skills" not in text[:300]:
-            suggestions.append("Move your Skills section to the top for better ATS visibility.")
-
-# 🔥 KEYWORD DENSITY
-        if len(matched) < len(role_skills) * 0.5:
-            suggestions.append("Your resume lacks important keywords. Add more role-specific skills.")
-
-# 🔥 ACTION VERBS VARIETY
-        action_words = ["developed", "built", "designed", "implemented"]
-        if not any(word in text for word in action_words):
-            suggestions.append("Use diverse action verbs like Designed, Implemented, Optimized.")
-
-# 🔥 ACHIEVEMENT QUALITY
-        if "responsible for" in text:
-            suggestions.append("Replace 'responsible for' with stronger action-based statements.")
-
-# 🔥 PROJECT DETAILS
-        if "github" not in text:
-            suggestions.append("Add GitHub or portfolio links to showcase your work.")
-
-# 🔥 CERTIFICATIONS
-        if "certificate" not in text and "certification" not in text:
-            suggestions.append("Add relevant certifications to strengthen your profile.")
-
-# 🔥 FORMATTING
-        if text.count("\n") < 10:
-            suggestions.append("Improve formatting with clear sections and spacing.")
-
-# 🔥 SUMMARY SECTION
-        if "summary" not in text and "objective" not in text:
-            suggestions.append("Add a short professional summary at the top.")
-
-# 🔥 ROLE ALIGNMENT
-        if role.lower() not in text:
-            suggestions.append(f"Tailor your resume more towards the {role} role.")
-
-# 🔥 TECH STACK CLARITY
-        if "html" in text and "css" in text and "javascript" not in text:       
-            suggestions.append("Add JavaScript to strengthen your web development profile.")
-
-# 🔥 CONSISTENCY
-        if text.lower().count("project") != text.count("Project"):      
-            suggestions.append("Maintain consistent capitalization across your resume.")
-
-# 🔥 NUMBERS USAGE
-        numbers = sum(c.isdigit() for c in text)
-        if numbers < 5:
-            suggestions.append("Use more numbers to highlight impact and achievements.")
-
-# 🔥 TEAMWORK / SOFT SKILLS
-        if "team" not in text:
-            suggestions.append("Mention teamwork or collaboration experience.")
-
-        suggestions = suggestions[:8]
+        # 🔥 SORT
+        suggestions = sorted(suggestions, key=lambda x: x["priority"], reverse=True)
+        suggestions = [s["msg"] for s in suggestions[:6]]
 
         return {"suggestions": suggestions}
 
     except Exception as e:
-        print("🔥 ERROR:", e)
+        print("ERROR:", e)
+        return {"suggestions": ["Error generating suggestions"]}
 
-        return {
-            "suggestions": [
-                "Add more relevant skills based on the role",
-                "Use action verbs like Developed, Built",
-                "Include measurable achievements",
-                "Improve formatting consistency",
-                "Tailor resume for job description"
-            ]
-        }
 
 if __name__ == "__main__":
     app.run(debug=True)

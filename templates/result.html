@@ -41,7 +41,7 @@
             </div>
             <div class="resume-container">
               <iframe
-                src="/uploads/{{ filename }}"
+                src="/uploads/{{ filepath }}"
                 class="resume-frame"
               ></iframe>
               <p class="file-name">{{ filename }}</p>
@@ -163,30 +163,28 @@
             <h3>ATS Metrics</h3>
 
             <div class="stat-item">
-              <span>Skill Match ({{ skill_match }}%)</span>
-              <div class="bar-bg">
-                <div
-                  class="bar-fill blue"
-                  style="width: {{ skill_match }}%"
-                ></div>
-              </div>
-            </div>
+  <span>Skill Match ({{ skill_match }}%)</span>
+  <div class="bar-bg">
+    <div class="bar-fill blue" style="width: {{ skill_match }}%"></div>
+  </div>
+</div>
+
+<div class="stat-item">
+  <span>Keyword Optimization ({{ keyword_score }}%)</span>
+  <div class="bar-bg">
+    <div class="bar-fill blue" style="width: {{ keyword_score }}%"></div>
+  </div>
+</div>
 
             <div class="stat-item">
-              <span>Keyword Optimization ({{ score }}%)</span>
-              <div class="bar-bg">
-                <div class="bar-fill blue" style="width: {{ score }}%"></div>
-              </div>
-            </div>
-
-            <div class="stat-item">
-              <span>Resume Structure (80%)</span>
-              <div class="bar-bg">
-                <div class="bar-fill blue" style="width: 80%"></div>
-              </div>
-            </div>
-          </div>
-
+  <span>Resume Structure ({{ structure_score }}%)</span>
+  <div class="bar-bg">
+    <div class="bar-fill blue"
+      style="width: {{ structure_score }}%">
+    </div>
+  </div>
+</div>
+</div>
           <div class="glass-card next-steps">
             <h3>Next Steps</h3>
             <ul class="suggestion-list small">
@@ -220,7 +218,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              filename: "{{ filename }}",
+              filename: "{{ filepath }}",
               currentScore: {{ score }},
             }),
           });
@@ -234,7 +232,7 @@
 
           if (data.suggestions) {
             container.innerHTML = data.suggestions
-              .map((s) => `<li>${s}</li>`)
+              .map((s) => `<li>⚡${s}</li>`)
               .join("");
           }
         } catch (error) {

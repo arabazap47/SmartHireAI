@@ -46,9 +46,31 @@ def calculate_ats_score(text, role_skills):
         length_score = 0.4
 
     # 4. Section Detection (improved)
-    sections = ["experience", "education", "skills", "projects", "summary"]
-    found_sections = sum(1 for s in sections if s in text)
-    section_score = found_sections / len(sections)
+    sections = {
+    "experience": ["experience", "work experience"],
+    "education": ["education", "academic"],
+    "skills": ["skills", "technical skills"],
+    "projects": ["projects", "project"],
+    "summary": ["summary", "profile", "objective"]
+}
+
+    found_sections = 0
+
+    for key, variations in sections.items():
+        if any(v in text for v in variations):
+            found_sections += 1
+
+    score = found_sections / len(sections)
+
+# 🔥 penalties (this makes variation happen)
+    if "skills" not in text:
+        score -= 0.2
+    if "experience" not in text:
+        score -= 0.2
+    if len(words) < 300:
+        score -= 0.1
+
+    section_score = max(score, 0)
 
     # FINAL SCORE
     final_score = (
@@ -58,4 +80,4 @@ def calculate_ats_score(text, role_skills):
         section_score * 0.2
     ) * 100
 
-    return int(final_score), matched
+    return int(final_score), matched, int(section_score * 100)
