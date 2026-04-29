@@ -228,8 +228,17 @@ def load_partial(page):
         )
 
     elif page == "analysis":
+        cur.execute("""
+        SELECT id, original_name, role, score, status, created_at
+        FROM resumes
+        WHERE user_email=?
+        ORDER BY id DESC
+        """, (session['user'],))
+
+        history = cur.fetchall()
         conn.close()
-        return render_template("partials/analysis.html")
+
+        return render_template("partials/analysis.html", history=history)
 
     elif page == "skill":
         conn.close()

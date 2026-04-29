@@ -15,8 +15,8 @@
             <div class="upload-card glass-card">
                 <h3>Upload Resume</h3>
 
-                <form id="analyzeForm" enctype="multipart/form-data">
-
+                
+                    <form action="/analyze" method="POST" enctype="multipart/form-data">
                     <div class="upload-area" onclick="document.getElementById('analysis-file').click()">
                         <i data-lucide="upload-cloud" size="40"></i>
                         <p>Click or drag file</p>
@@ -28,8 +28,27 @@
                     <select name="role" required>
                         <option value="">Select Role</option>
                         <option value="web developer">Web Developer</option>
-                        <option value="data analyst">Data Analyst</option>
-                        <option value="software engineer">Software Engineer</option>
+            <option value="frontend developer">Frontend Developer</option>
+            <option value="backend developer">Backend Developer</option>
+            <option value="full stack developer">Full Stack Developer</option>
+
+            <option value="software engineer">Software Engineer</option>
+            <option value="python developer">Python Developer</option>
+            <option value="java developer">Java Developer</option>
+
+            <option value="data analyst">Data Analyst</option>
+            <option value="data scientist">Data Scientist</option>
+            <option value="machine learning engineer">
+              Machine Learning Engineer
+            </option>
+
+            <option value="devops engineer">DevOps Engineer</option>
+            <option value="cloud engineer">Cloud Engineer</option>
+
+            <option value="mobile app developer">Mobile App Developer</option>
+            <option value="ui/ux designer">UI/UX Designer</option>
+
+            <option value="cybersecurity analyst">Cybersecurity Analyst</option>
                     </select>
 
                     <button class="analyze-btn">Analyze Resume</button>

@@ -1,6 +1,6 @@
 <div class="dashboard-page">
   <div class="header-area">
-    <h1>Welcome Back, {{ session['user'] }}</h1>
+    <h1>Welcome Back, {{ session.get('name', 'User') }}</h1>
     <p>Generated on Monday, April 27, 2026</p>
   </div>
 

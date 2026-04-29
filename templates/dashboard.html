@@ -15,9 +15,6 @@
     />
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <style>
-      /* (Paste the new <style> block provided above right here) */
-    </style>
   </head>
 
   <body class="dashboard-body">
@@ -188,6 +185,24 @@ document.addEventListener("submit", function(e){
     }
   });
 }
+if(e.target.id === "skillForm"){
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+
+    document.getElementById("content-area").innerHTML =
+      "<p style='color:white'>Analyzing...</p>";
+
+    fetch("/partial/skill", {
+      method: "POST",
+      body: formData
+    })
+    .then(res => res.text())
+    .then(html => {
+      document.getElementById("content-area").innerHTML = html;
+      lucide.createIcons();
+    });
+  }
 
 });
 function showToast(message, type="success"){
